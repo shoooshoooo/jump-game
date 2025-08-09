@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Jumping Ball Game</title>
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            overflow: hidden;
+        }
+        canvas {
+            display: block;
+            background-color: #87CEEB;
+        }
+    </style>
+</head>
+<body>
+    <canvas id="gameCanvas"></canvas>
+
+    <script>
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+
+        // Set canvas size
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+
+        // Ball properties
+        let ballRadius = 20;
+        let ballX = canvas.width / 4;
+        let ballY = canvas.height - ballRadius - 20;
+        let ballSpeedY = 0;
+        let gravity = 0.5;
+        let jumpPower = -15;
+
+        // Obstacle properties
+        let obstacles = [];
+        let obstacleSpeed = 5;
+        let obstacleWidth = 50;
+        let obstacleGap = 200;
+
+        // Game state
+        let isJumping = false;
+        let score = 0;
+
+        // Key events
+        document.addEventListener('keydown', (e) => {
+            if (e.key === ' ' && !isJumping) {
+                isJumping = true;
+                ballSpeedY = jumpPower;
+            }
+        });
+
+        // Function to update the game
+        function update() {
+            // Update ball position
+            ballSpeedY += gravity;
+            ballY += ballSpeedY;
+
+            // Ball collisions with the ground
+            if (ballY > canvas.height - ballRadius - 20) {
+                ballY = canvas.height - ballRadius - 20;
+                isJumping = false;
+            }
+
+            // Create new obstacles
+            if (Math.random() < 0.02) {
+                let gap = Math.random() * (canvas.height - 100);
+                obstacles.push({ x: canvas.width, y: gap });
+            }
+
+            // Update obstacles
+            for (let i = 0; i < obstacles.length; i++) {
+                obstacles[i].x -= obstacleSpeed;
+                if (obstacles[i].x + obstacleWidth < 0) {
+                    obstacles.splice(i, 1);
+                    score++;
+                }
+            }
+
+            // Check collisions with obstacles
+            for (let obstacle of obstacles) {
+                if (
+                    ballX + ballRadius > obstacle.x &&
+                    ballX - ballRadius < obstacle.x + obstacleWidth &&
+                    (ballY - ballRadius < obstacle.y || ballY + ballRadius > obstacle.y + obstacleGap)
+                ) {
+                    resetGame();
+                }
+            }
+
+            // Increase game speed over time
+            obstacleSpeed = 5 + Math.floor(score / 10);
+
+            // Clear canvas and redraw everything
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            drawBall();
+            drawObstacles();
+            drawScore();
+        }
+
+        // Function to draw the ball
+        function drawBall() {
+            ctx.beginPath();
+            ctx.arc(ballX, ballY, ballRadius, 0, Math.PI * 2);
+            ctx.fillStyle = 'yellow';
+            ctx.fill();
+            ctx.closePath();
+        }
+
+        // Function to draw obstacles
+        function drawObstacles() {
+            for (let obstacle of obstacles) {
+                ctx.fillStyle = 'red';
+                ctx.fillRect(obstacle.x, 0, obstacleWidth, obstacle.y);
+                ctx.fillRect(obstacle.x, obstacle.y + obstacleGap, obstacleWidth, canvas.height - obstacle.y - obstacleGap);
+            }
+        }
+
+        // Function to draw score
+        function drawScore() {
+            ctx.font = '20px Arial';
+            ctx.fillStyle = 'black';
+            ctx.fillText('Score: ' + score, 10, 30);
+        }
+
+        // Function to reset the game
+        function resetGame() {
+            score = 0;
+            obstacles = [];
+            ballY = canvas.height - ballRadius - 20;
+            ballSpeedY = 0;
+            obstacleSpeed = 5;
+        }
+
+        // Start the game loop
+        function gameLoop() {
+            update();
+            requestAnimationFrame(gameLoop);
+        }
+
+        // Start the game
+        gameLoop();
+    </script>
+</body>
+</html>
